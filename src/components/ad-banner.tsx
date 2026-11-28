@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react';
-import { Animated, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, Platform, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { colors, ui } from '@/theme';
 
@@ -30,6 +30,9 @@ export function AdBanner() {
     },
     [translateX],
   );
+
+  // Web 公開版には出さない（ダミー広告は画面のノイズ）。実機ビルドでは SDK 導入までの枠として残す。
+  if (Platform.OS === 'web') return null;
 
   return (
     <View style={styles.bar}>
