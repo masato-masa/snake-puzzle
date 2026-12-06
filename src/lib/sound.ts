@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 /**
  * 効果音と BGM（Web だけ）。
  *
- * 効果音は ElevenLabs で生成した録音（public/sfx/<名前>.wav）、BGM は Suno で作った曲
+ * 効果音は ElevenLabs で生成した録音（public/sfx/<名前>.wav）、BGM は Suno 有料プランで作った曲「Lilting Garden Path」（つなぎ目なしのループ加工済み）
  * （public/bgm/main.mp3）。ネイティブ版も同じ録音を expo-audio で鳴らす（効果音のみ。入切と BGM は Web だけ）。
  * 入切は「効果音」「BGM」を別々に localStorage に残す。?mute を付けて開くと両方鳴らさない（確認用）。
  */
