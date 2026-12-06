@@ -1,6 +1,8 @@
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { View } from 'react-native';
 
+import { AdBannerSlot } from '@/ads/banner-slot';
 import { colors } from '@/theme';
 
 const navTheme = {
@@ -19,6 +21,7 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={navTheme}>
       <StatusBar style="light" />
+      <View style={{ flex: 1, backgroundColor: colors.skyBottom }}>
       <Stack
         screenOptions={{
           headerShown: false,
@@ -31,6 +34,8 @@ export default function RootLayout() {
         <Stack.Screen name="editor" options={{ title: 'ステージエディタ' }} />
         <Stack.Screen name="test" options={{ title: 'テストツール' }} />
       </Stack>
+      <AdBannerSlot />
+      </View>
     </ThemeProvider>
   );
 }

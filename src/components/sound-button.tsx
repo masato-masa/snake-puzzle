@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { feedbackTap } from '@/lib/feedback';
 import { isBgmOn, isSfxOn, setBgmOn, setSfxOn, subscribeSound } from '@/lib/sound';
 import { colors, ui } from '@/theme';
 
@@ -20,7 +21,11 @@ export function SoundButton() {
 
   return (
     <View style={[styles.wrap, { top: 18 + insets.top, right: 16 + insets.right }]}>
-      <Pressable onPress={() => setOpen((o) => !o)} hitSlop={6} style={styles.button}>
+      <Pressable
+        onPress={() => {
+          feedbackTap();
+          setOpen((o) => !o);
+        }} hitSlop={6} style={styles.button}>
         <Text style={styles.text}>♪ おと</Text>
       </Pressable>
       {open ? (

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
-import { AdInterstitial } from '@/components/ad-interstitial';
 import { BackButton } from '@/components/back-button';
 import { Board } from '@/components/board';
 import { Celebration } from '@/components/celebration';
@@ -30,7 +29,9 @@ import {
   feedbackBlocked,
   feedbackClear,
   feedbackMove,
+  feedbackReset,
   feedbackSelect,
+  feedbackUndo,
 } from '@/lib/feedback';
 import { colors, ui } from '@/theme';
 
@@ -63,9 +64,6 @@ const CELEBRATION_MS = 1100;
 /** 戻るボタン（左上絶対配置）の高さぶん。看板をその下に置くための paddingTop。 */
 const HEADER_SIGN_TOP = 62;
 
-/** 無料で使えるヒントの回数。これを超えたら広告を見ると使い放題になる。 */
-const FREE_HINT_LIMIT = 3;
-
 export function GameView({
   level,
   theme = 'meadow',
@@ -88,8 +86,6 @@ export function GameView({
   const [phase, setPhase] = useState<Phase>('playing');
   const [hint, setHint] = useState<Move | null>(null);
   const [hintCount, setHintCount] = useState(0);
-  const [hintsUnlocked, setHintsUnlocked] = useState(false);
-  const [showHintAd, setShowHintAd] = useState(false);
   const [bump, setBump] = useState<{ snakeId: string; token: number } | null>(null);
   const [trail, setTrail] = useState<{
     snakeId: string;
@@ -151,6 +147,7 @@ export function GameView({
   }, []);
 
   const handleUndo = useCallback(() => {
+    feedbackUndo();
     setPhase('playing');
     setHint(null);
     setNotice(null);
@@ -159,6 +156,7 @@ export function GameView({
   }, []);
 
   const handleReset = useCallback(() => {
+    feedbackReset();
     recorded.current = false;
     setBestMoves(undefined);
     setPhase('playing');
@@ -168,14 +166,9 @@ export function GameView({
     setState((prev) => reset(prev));
   }, []);
 
-  /** ソルバーに今の盤面を解かせて、正解の 1 手だけ見せる。無料回数を使い切ったら広告を挟む。 */
+  /** ソルバーに今の盤面を解かせて、正解の 1 手だけ見せる。 */
   const handleHint = useCallback(() => {
     if (phaseRef.current !== 'playing') return;
-
-    if (hintCount >= FREE_HINT_LIMIT && !hintsUnlocked) {
-      setShowHintAd(true);
-      return;
-    }
 
     const probe: Level = { ...level, snakes: stateRef.current.snakes };
     const result = solve(probe, { maxMoves: 20, maxStates: 200_000 });
@@ -191,7 +184,7 @@ export function GameView({
     setHintCount((n) => n + 1);
     setNotice(null);
     feedbackSelect();
-  }, [level, hintCount, hintsUnlocked]);
+  }, [level]);
 
   /** ヘビが動ききってから演出に入る。 */
   const handleSettled = useCallback(() => {
@@ -282,27 +275,8 @@ export function GameView({
             onUndo={handleUndo}
             onReset={handleReset}
             onHint={handleHint}
-            hintLabel={
-              hintsUnlocked
-                ? 'ヒント'
-                : hintCount >= FREE_HINT_LIMIT
-                  ? '広告でヒント'
-                  : `ヒント (${FREE_HINT_LIMIT - hintCount})`
-            }
           />
         </View>
-
-        {showHintAd ? (
-          <AdInterstitial
-            title="ヒント使い放題"
-            body={'広告を見ると、このステージの間\nヒントが使い放題になります。'}
-            closeLabel="広告を見て解放"
-            onClose={() => {
-              setShowHintAd(false);
-              setHintsUnlocked(true);
-            }}
-          />
-        ) : null}
 
         {phase === 'cleared' ? (
           <ClearOverlay

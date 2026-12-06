@@ -5,13 +5,50 @@ import { Platform } from 'react-native';
  * 効果音と BGM（Web だけ）。
  *
  * 効果音は ElevenLabs で生成した録音（public/sfx/<名前>.wav）、BGM は Suno で作った曲
- * （public/bgm/main.mp3）。ネイティブ版はまだ音を持たず、触覚だけ返す。
+ * （public/bgm/main.mp3）。ネイティブ版も同じ録音を expo-audio で鳴らす（効果音のみ。入切と BGM は Web だけ）。
  * 入切は「効果音」「BGM」を別々に localStorage に残す。?mute を付けて開くと両方鳴らさない（確認用）。
  */
 
-export type SfxName = 'move' | 'blocked' | 'clear' | 'select';
+import { playNativeSfx } from './sfx-native';
+
+/**
+ * 効果音の名前。録音は 4 つ（move・blocked・clear・select）だけで、ほかは同じ録音を
+ * 音程と音量だけ変えて使い回す（新しい音は作らない。低く伸びる音は使わない）。
+ */
+export type SfxName =
+  | 'move'
+  | 'blocked'
+  | 'clear'
+  | 'select'
+  | 'tap'
+  | 'back'
+  | 'undo'
+  | 'reset'
+  | 'pick';
+
+export type SfxFile = 'move' | 'blocked' | 'clear' | 'select';
+
+/** gain は録音の RMS をそろえる倍率（node scripts/audit-sfx.mjs で測定）、rate は音程の倍率。 */
+export const SFX: Record<SfxName, { file: SfxFile; gain: number; rate: number }> = {
+  move: { file: 'move', gain: 0.6, rate: 1 },
+  blocked: { file: 'blocked', gain: 0.32, rate: 1 },
+  clear: { file: 'clear', gain: 0.52, rate: 1 },
+  select: { file: 'select', gain: 0.37, rate: 1 },
+  /** 押したとき一般（ボタン・シートを開く）。select より少し小さく高め。 */
+  tap: { file: 'select', gain: 0.3, rate: 1.1 },
+  /** もどる・閉じる。tap より少し低い。 */
+  back: { file: 'select', gain: 0.3, rate: 0.9 },
+  /** 1 手もどす。move を高く小さく（逆戻りの軽さ）。 */
+  undo: { file: 'move', gain: 0.42, rate: 1.25 },
+  /** やりなおす。select を低めに。 */
+  reset: { file: 'select', gain: 0.34, rate: 0.82 },
+  /** ステージを選んだ。select を高めに。 */
+  pick: { file: 'select', gain: 0.37, rate: 1.2 },
+};
 
 const enabled = Platform.OS === 'web' && typeof window !== 'undefined';
+/** ネイティブ版は効果音だけ（BGM・入切はまだ無い）。 */
+const native = Platform.OS !== 'web';
 const base = (Constants.expoConfig?.experiments?.baseUrl ?? '').replace(/\/$/, '');
 const forceMute = enabled && new URLSearchParams(window.location.search).has('mute');
 
@@ -35,7 +72,7 @@ function writeFlag(key: string, value: boolean): void {
   }
 }
 
-let sfxOn = readFlag(SFX_KEY);
+let sfxOn = native ? true : readFlag(SFX_KEY);
 let bgmOn = readFlag(BGM_KEY);
 const listeners = new Set<() => void>();
 
@@ -67,15 +104,10 @@ export function setBgmOn(value: boolean): void {
 
 // ---- 効果音 ----
 
-/**
- * 録音のピークは約 -1dBFS。鳴っている部分の RMS（node scripts/audit-sfx.mjs で測定。king-puzzle の常設スクリプト）が
- * 目標（move・blocked -22、clear -20、select -24 dBFS）になる倍率。補正前は -17.4〜-25.8dB で幅 8.4dB、補正後は 4dB。
- */
-const GAIN: Record<SfxName, number> = { move: 0.6, blocked: 0.32, clear: 0.52, select: 0.37 };
 
 let ctx: AudioContext | null = null;
 let bgmBus: GainNode | null = null;
-const buffers = new Map<SfxName, AudioBuffer>();
+const buffers = new Map<SfxFile, AudioBuffer>();
 
 function audio(): AudioContext | null {
   if (!enabled) return null;
@@ -88,7 +120,7 @@ function audio(): AudioContext | null {
     bgmBus = ctx.createGain();
     bgmBus.gain.value = BGM_GAIN;
     bgmBus.connect(ctx.destination);
-    for (const name of Object.keys(GAIN) as SfxName[]) {
+    for (const name of ['move', 'blocked', 'clear', 'select'] as SfxFile[]) {
       fetch(`${base}/sfx/${name}.wav`)
         .then((r) => r.arrayBuffer())
         .then((d) => ctx!.decodeAudioData(d))
@@ -105,15 +137,20 @@ function audio(): AudioContext | null {
 /** 鳴らすたびに音程 ±5%・音量 ±10% ずらし、続けて鳴っても機械的に聞こえないようにする。 */
 export function playSfx(name: SfxName): void {
   if (!sfxOn) return;
+  if (native) {
+    playNativeSfx(SFX[name]);
+    return;
+  }
   const ac = audio();
-  const buf = buffers.get(name);
+  const def = SFX[name];
+  const buf = buffers.get(def.file);
   if (!ac || !buf) return;
   const jitter = name !== 'clear';
   const src = ac.createBufferSource();
   src.buffer = buf;
-  src.playbackRate.value = jitter ? 1 + (Math.random() * 2 - 1) * 0.05 : 1;
+  src.playbackRate.value = def.rate * (jitter ? 1 + (Math.random() * 2 - 1) * 0.05 : 1);
   const g = ac.createGain();
-  g.gain.value = GAIN[name] * (jitter ? 1 + (Math.random() * 2 - 1) * 0.1 : 1);
+  g.gain.value = def.gain * (jitter ? 1 + (Math.random() * 2 - 1) * 0.1 : 1);
   src.connect(g).connect(ac.destination);
   src.start();
 }

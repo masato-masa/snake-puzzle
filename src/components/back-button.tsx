@@ -1,11 +1,18 @@
 import { Pressable, StyleSheet, Text } from 'react-native';
 
+import { feedbackBack } from '@/lib/feedback';
 import { colors, ui } from '@/theme';
 
 /** 各画面共通の「戻る」ボタン。ネイティブヘッダーを使わないので、必要な画面はこれを置く。 */
 export function BackButton({ onPress, label = '← もどる' }: { onPress: () => void; label?: string }) {
   return (
-    <Pressable onPress={onPress} hitSlop={6} style={styles.button}>
+    <Pressable
+      onPress={() => {
+        feedbackBack();
+        onPress();
+      }}
+      hitSlop={6}
+      style={styles.button}>
       <Text style={styles.text}>{label}</Text>
     </Pressable>
   );

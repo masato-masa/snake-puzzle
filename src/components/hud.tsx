@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { feedbackTap } from '@/lib/feedback';
 import { colors, ui } from '@/theme';
 
 type Props = {
@@ -31,9 +32,9 @@ export function HUD({
       </View>
       {/* ボタンは 1 行に等分。折り返すと行ごとに幅がばらつく。 */}
       <View style={styles.buttons}>
-        <ActionButton label="1手もどす" onPress={onUndo} disabled={!canUndo} compact />
-        <ActionButton label="やりなおす" onPress={onReset} compact />
-        {onHint ? <ActionButton label={hintLabel} onPress={onHint} tone="primary" compact /> : null}
+        <ActionButton label="1手もどす" onPress={onUndo} disabled={!canUndo} compact silent />
+        <ActionButton label="やりなおす" onPress={onReset} compact silent />
+        {onHint ? <ActionButton label={hintLabel} onPress={onHint} tone="primary" compact silent /> : null}
       </View>
     </View>
   );
@@ -54,6 +55,7 @@ export function ActionButton({
   disabled,
   tone = 'default',
   compact,
+  silent,
 }: {
   label: string;
   onPress: () => void;
@@ -61,6 +63,8 @@ export function ActionButton({
   tone?: 'default' | 'primary' | 'success';
   /** 1 行に等分して並べる用（幅を中身で決めず、親の幅を分け合う）。 */
   compact?: boolean;
+  /** 呼び出し側が専用の効果音を鳴らすときは true（押した音を二重にしない）。 */
+  silent?: boolean;
 }) {
   const palette =
     tone === 'primary'
@@ -71,7 +75,10 @@ export function ActionButton({
 
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => {
+        if (!silent) feedbackTap();
+        onPress();
+      }}
       disabled={disabled}
       style={({ pressed }) => [
         styles.button,

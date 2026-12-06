@@ -1,11 +1,11 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AdBanner } from '@/components/ad-banner';
 import { DifficultyMeter } from '@/components/difficulty-meter';
 import { SkyBackground } from '@/components/sky-background';
 import { WoodSign } from '@/components/wood-sign';
 import { displayName, getLevel, LEVELS, worldOf } from '@/levels/levels';
+import { feedbackTap } from '@/lib/feedback';
 import { TILE_IMAGES } from '@/lib/tile-images';
 import { colors, ui } from '@/theme';
 import { SoundButton } from './sound-button';
@@ -51,13 +51,19 @@ export function StageHub({
           <DifficultyMeter level={level.difficulty ?? 1} />
 
           <Pressable
-            onPress={onOpenList}
+            onPress={() => {
+              feedbackTap();
+              onOpenList();
+            }}
             style={({ pressed }) => [styles.tileWrap, pressed && styles.tileWrapPressed]}>
             <Image source={TILE_IMAGES[theme]} resizeMode="contain" style={styles.tileImage} />
           </Pressable>
 
           <Pressable
-            onPress={onPlay}
+            onPress={() => {
+              feedbackTap();
+              onPlay();
+            }}
             style={({ pressed }) => [styles.playButton, pressed && styles.playButtonPressed]}>
             <LinearGradient
               colors={[colors.gemTealLight, colors.gemTealDark]}
@@ -67,7 +73,10 @@ export function StageHub({
           </Pressable>
 
           <Pressable
-            onPress={onOpenEndless}
+            onPress={() => {
+              feedbackTap();
+              onOpenEndless();
+            }}
             accessibilityLabel="むげんモード"
             style={({ pressed }) => [styles.endlessButton, pressed && styles.endlessButtonPressed]}>
             <Text style={styles.endlessText}>むげん</Text>
@@ -78,14 +87,16 @@ export function StageHub({
 
           {SHOW_DEV_TOOLS ? (
             <Pressable
-              onPress={onOpenTest}
+              onPress={() => {
+                feedbackTap();
+                onOpenTest();
+              }}
               hitSlop={8}
               style={({ pressed }) => [styles.testButton, pressed && styles.testButtonPressed]}>
               <Text style={styles.testButtonText}>テスト用</Text>
             </Pressable>
           ) : null}
         </View>
-        <AdBanner />
       </SkyBackground>
       <SoundButton />
     </View>

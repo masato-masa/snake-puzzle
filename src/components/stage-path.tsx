@@ -23,6 +23,7 @@ import { SkyBackground } from '@/components/sky-background';
 import { WoodSign } from '@/components/wood-sign';
 import type { Level } from '@/engine';
 import { displayName, getLevelIndex, isLevelUnlocked, LEVELS, worldOf, type WorldTheme } from '@/levels/levels';
+import { feedbackPick } from '@/lib/feedback';
 import { TILE_IMAGES } from '@/lib/tile-images';
 import type { Progress } from '@/storage/progress';
 import { colors, ui } from '@/theme';
@@ -242,7 +243,10 @@ export function StagePath({ progress, clearedCount, onSelect, onClose, initialLe
               scaleRange={scaleRange}
               verticalMargin={nodeGap / 2}
               scrollY={scrollY}
-              onPress={() => onSelect(level.id)}
+              onPress={() => {
+                feedbackPick();
+                onSelect(level.id);
+              }}
             />
           ))}
         </Animated.ScrollView>

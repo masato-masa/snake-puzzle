@@ -2,8 +2,6 @@ import { Stack, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { shouldShowInterstitial } from '@/ads/ads';
-import { AdInterstitial } from '@/components/ad-interstitial';
 import { BackButton } from '@/components/back-button';
 import { GameView } from '@/components/game-view';
 import { SkyBackground } from '@/components/sky-background';
@@ -26,7 +24,6 @@ export default function EndlessScreen() {
   /** 遊ぶ面の番号。保存を読むまでは null。 */
   const [n, setN] = useState<number | null>(null);
   const [entry, setEntry] = useState<EndlessLevel | null>(null);
-  const [showAd, setShowAd] = useState(false);
 
   // 保存してある番号から始める
   useEffect(() => {
@@ -98,22 +95,11 @@ export default function EndlessScreen() {
           await recordEndlessClear(n);
           return undefined;
         }}
-        onNext={() => {
-          if (shouldShowInterstitial()) setShowAd(true);
-          else goToNext();
-        }}
+        onNext={goToNext}
         nextLabel="つぎの めん"
         onList={() => router.replace('/')}
         onBack={() => router.back()}
       />
-      {showAd ? (
-        <AdInterstitial
-          onClose={() => {
-            setShowAd(false);
-            goToNext();
-          }}
-        />
-      ) : null}
       <SoundButton />
     </View>
   );

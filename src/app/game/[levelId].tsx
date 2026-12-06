@@ -2,8 +2,6 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { shouldShowInterstitial } from '@/ads/ads';
-import { AdInterstitial } from '@/components/ad-interstitial';
 import { BackButton } from '@/components/back-button';
 import { SoundButton } from '@/components/sound-button';
 import { GameView } from '@/components/game-view';
@@ -50,7 +48,6 @@ export default function GameScreen() {
   }
 
   const nextLevel = getNextLevel(level.id);
-  const [showAd, setShowAd] = useState(false);
 
   const goToNext = () => {
     if (!nextLevel) return;
@@ -71,26 +68,12 @@ export default function GameScreen() {
         }}
         onNext={
           nextLevel
-            ? () => {
-                if (shouldShowInterstitial()) {
-                  setShowAd(true);
-                } else {
-                  goToNext();
-                }
-              }
+            ? goToNext
             : undefined
         }
         onList={() => router.replace('/')}
         onBack={() => router.back()}
       />
-      {showAd ? (
-        <AdInterstitial
-          onClose={() => {
-            setShowAd(false);
-            goToNext();
-          }}
-        />
-      ) : null}
       <SoundButton />
     </View>
   );
