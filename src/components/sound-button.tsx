@@ -31,7 +31,6 @@ export function SoundButton() {
   }, []);
 
   const isWeb = Platform.OS === 'web';
-  if (!isWeb && !privacyRequired) return null;
 
   return (
     <View style={[styles.wrap, { top: 18 + insets.top, right: 16 + insets.right }]}>
@@ -44,12 +43,9 @@ export function SoundButton() {
       </Pressable>
       {open ? (
         <View style={styles.panel}>
-          {isWeb ? (
-            <>
-              <Row label="効果音" on={isSfxOn()} onPress={() => setSfxOn(!isSfxOn())} />
-              <Row label="BGM" on={isBgmOn()} onPress={() => setBgmOn(!isBgmOn())} />
-            </>
-          ) : (
+          {isWeb ? <Row label="効果音" on={isSfxOn()} onPress={() => setSfxOn(!isSfxOn())} /> : null}
+          <Row label="BGM" on={isBgmOn()} onPress={() => setBgmOn(!isBgmOn())} />
+          {!isWeb && privacyRequired ? (
             <Pressable
               onPress={() => {
                 feedbackTap();
@@ -58,7 +54,7 @@ export function SoundButton() {
               style={styles.row}>
               <Text style={styles.rowLabel}>広告とプライバシーの設定</Text>
             </Pressable>
-          )}
+          ) : null}
         </View>
       ) : null}
     </View>

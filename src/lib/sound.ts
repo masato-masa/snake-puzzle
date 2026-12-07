@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
@@ -9,6 +10,7 @@ import { Platform } from 'react-native';
  * 入切は「効果音」「BGM」を別々に localStorage に残す。?mute を付けて開くと両方鳴らさない（確認用）。
  */
 
+import { setNativeBgm } from './bgm-native';
 import { playNativeSfx } from './sfx-native';
 
 /**
@@ -47,7 +49,7 @@ export const SFX: Record<SfxName, { file: SfxFile; gain: number; rate: number }>
 };
 
 const enabled = Platform.OS === 'web' && typeof window !== 'undefined';
-/** ネイティブ版は効果音だけ（BGM・入切はまだ無い）。 */
+/** ネイティブ版は expo-audio（効果音は sfx-native、BGM は bgm-native）。 */
 const native = Platform.OS !== 'web';
 const base = (Constants.expoConfig?.experiments?.baseUrl ?? '').replace(/\/$/, '');
 const forceMute = enabled && new URLSearchParams(window.location.search).has('mute');
@@ -65,6 +67,10 @@ function readFlag(key: string): boolean {
 }
 
 function writeFlag(key: string, value: boolean): void {
+  if (native) {
+    void AsyncStorage.setItem(key, value ? '1' : '0').catch(() => {});
+    return;
+  }
   try {
     window.localStorage.setItem(key, value ? '1' : '0');
   } catch {
@@ -73,7 +79,7 @@ function writeFlag(key: string, value: boolean): void {
 }
 
 let sfxOn = native ? true : readFlag(SFX_KEY);
-let bgmOn = readFlag(BGM_KEY);
+let bgmOn = native ? true : readFlag(BGM_KEY);
 const listeners = new Set<() => void>();
 
 export const isSfxOn = () => sfxOn;
@@ -97,7 +103,8 @@ export function setSfxOn(value: boolean): void {
 export function setBgmOn(value: boolean): void {
   bgmOn = value;
   writeFlag(BGM_KEY, value);
-  if (value) startBgm();
+  if (native) setNativeBgm(value);
+  else if (value) startBgm();
   else bgmEl?.pause();
   listeners.forEach((fn) => fn());
 }
@@ -184,11 +191,37 @@ function startBgm(): void {
   }
   bgmBus.gain.cancelScheduledValues(ac.currentTime);
   bgmBus.gain.setValueAtTime(0.0001, ac.currentTime);
-  bgmBus.gain.exponentialRampToValueAtTime(BGM_GAIN, ac.currentTime + 1.2);
+  startBgmEnvelope();
   if (el.paused) void el.play().catch(() => armRetry());
 }
 
 /** 自動再生は止められるので、最初の操作のあとに始める。 */
+// ---- ループの継ぎ目を目立たせない: 曲の終わり約 2.5 秒で音量を下げ、頭の約 2.5 秒で上げる ----
+// <audio loop> の素の折り返しだとプチッと鳴るので、音量を曲の位置から決める（上限は BGM_GAIN）。
+const BGM_EDGE_FADE = 2.5;
+let bgmEnvTimer = 0;
+let bgmPlayStart = 0;
+function bgmEnvelope(): void {
+  const el = bgmEl;
+  if (!el || !ctx || !bgmBus || el.paused) return;
+  const d = el.duration;
+  // 再生を始めた（再開した）直後は 1.2 秒かけて上げる
+  let k = Math.min(1, (performance.now() - bgmPlayStart) / 1200);
+  if (Number.isFinite(d) && d > BGM_EDGE_FADE * 2) {
+    k = Math.min(k, el.currentTime / BGM_EDGE_FADE, (d - el.currentTime) / BGM_EDGE_FADE);
+  }
+  k = Math.max(0, Math.min(1, k));
+  bgmBus.gain.setTargetAtTime(BGM_GAIN * k * k, ctx.currentTime, 0.03);
+}
+function startBgmEnvelope(): void {
+  if (bgmEnvTimer || !bgmEl) return;
+  bgmEl.addEventListener('playing', () => {
+    bgmPlayStart = performance.now();
+  });
+  bgmPlayStart = performance.now();
+  bgmEnvTimer = window.setInterval(bgmEnvelope, 50);
+}
+
 function armRetry(): void {
   if (!enabled || retryArmed) return;
   retryArmed = true;
@@ -211,4 +244,17 @@ if (enabled) {
     if (document.hidden) bgmEl?.pause();
     else if (bgmOn && bgmNode) void bgmEl?.play().catch(() => armRetry());
   });
+}
+
+// ネイティブ版は、アプリを開いた直後（ホーム画面）から BGM を流す。保存してある入切を読んでから始める。
+if (native) {
+  void AsyncStorage.getItem(BGM_KEY)
+    .then((v) => {
+      bgmOn = v !== '0';
+    })
+    .catch(() => {})
+    .then(() => {
+      setNativeBgm(bgmOn);
+      listeners.forEach((fn) => fn());
+    });
 }

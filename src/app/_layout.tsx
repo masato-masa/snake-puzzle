@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 
 import { AdBannerSlot } from '@/ads/banner-slot';
+import '@/lib/sound'; // ネイティブ版は、ここで読み込んだ時点（起動直後）から BGM が流れ始める
 import { colors } from '@/theme';
 
 const navTheme = {
