@@ -18,3 +18,11 @@ export const MASCOT = {
   happy: A('snake-happy'),
   sad: A('snake-sad'),
 } as const;
+
+// 盤面の絵は最初の盤より先に読ませる。後から届くと、ヘビの顔や岩が一瞬消えて見える。
+if (typeof Image !== 'undefined') {
+  for (const src of [...Object.values(TILE), ...Object.values(MASCOT)]) {
+    const img = new Image();
+    img.src = src;
+  }
+}
