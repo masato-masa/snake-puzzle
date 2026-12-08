@@ -2,10 +2,10 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "expo-web",
+      "name": "snake-puzzle-vite",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "web", "--", "--port", "8090"],
-      "port": 8090
+      "runtimeArgs": ["exec", "--", "vite", "--port", "5320", "--strictPort"],
+      "port": 5320
     }
   ]
 }

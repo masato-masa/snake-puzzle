@@ -1,5 +1,5 @@
-import type { Gate, Level, Pos, Snake, Switch, Target } from '@/engine';
-import { snakeColors } from '@/theme';
+import type { Gate, Level, Pos, Snake, Switch, Target } from '../engine';
+import { snakeColors } from './colors';
 
 const cells = (list: readonly (readonly [number, number])[]): Pos[] =>
   list.map(([r, c]) => ({ r, c }));

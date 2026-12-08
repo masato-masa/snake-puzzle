@@ -1,0 +1,423 @@
+/* 共通のクロームは shared/ にある（出どころは C:\claude\shared-ui）。
+   このファイルはヘビパズル固有のもの ― 盤面・ヘビ・クリア演出・生成待ち ― だけを持つ（土台はにゃんどく）。 */
+@import './shared/tokens.css';
+@import './shared/chrome.css';
+
+:root {
+  /* 盤面の色。参考画面のパステル調に合わせつつ、
+     「見えている / 見えていない」が一目で分かる差をつけている。 */
+  --floor: #ebe4dc;
+  /* 光るマス。ヘビの 4 色（緑・水色・桃・橙）のどれとも重ならない黄色系。 */
+  --target: #fbd97e;
+}
+
+/* 盤面とツール行は、ヘッダーの下に残った高さの中央に置く。 */
+.play {
+  gap: 20px;
+}
+
+/* ---- ヘッダー 2 段目 ---- */
+.stat-cat {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  display: block;
+}
+
+.difficulty {
+  display: flex;
+  align-items: center;
+}
+
+.difficulty-paws {
+  display: flex;
+  gap: 4px;
+}
+
+.paw {
+  width: 14px;
+  height: 14px;
+  display: block;
+}
+
+/* ---- 盤面 ---- */
+/* 盤はステージごとに縦横が違う。幅は画面幅と残りの高さの両方に収まる方を取る。
+   260px はヘッダー 2 段・ツール行・余白・下の一言のぶん。 */
+.board {
+  --board-w: min(calc(92vw - 2 * var(--pad)), 420px, calc((100dvh - 290px - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * var(--cols) / var(--rows)));
+  width: var(--board-w);
+  aspect-ratio: var(--cols) / var(--rows);
+  padding: var(--pad);
+  background: var(--surface);
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-xs);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  box-sizing: content-box;
+}
+
+.board-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  cursor: grab;
+}
+
+.tile-floor {
+  fill: var(--floor);
+}
+
+/* 覆うべき光るマス。ヘビが乗ると下に隠れる。 */
+.tile-target rect {
+  fill: var(--target);
+}
+.tile-target image {
+  animation: target-twinkle 2.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.board[data-won='true'] .tile-target image {
+  animation: target-burst 0.6s var(--ease) both;
+}
+
+@keyframes target-twinkle {
+  0%, 100% { opacity: 0.85; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+@keyframes target-burst {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.5); }
+  100% { transform: scale(1); }
+}
+
+.tile-img {
+  pointer-events: none;
+}
+
+/* 弾かれたとき。頭を中心にぷるっと震える。 */
+.snake-bump {
+  animation: snake-bump 0.32s var(--ease);
+  transform-box: view-box;
+}
+@keyframes snake-bump {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-0.07px, 0); }
+  45% { transform: translate(0.07px, 0); }
+  70% { transform: translate(-0.04px, 0); }
+}
+
+/* ヒントのヘビと、進む向きの矢印。 */
+.snake[data-hinted='true'] {
+  filter: drop-shadow(0 0 0.12px #fff) drop-shadow(0 0 0.18px var(--accent));
+}
+.hint-arrow {
+  fill: var(--accent);
+  stroke: #fff;
+  stroke-width: 0.05;
+  stroke-linejoin: round;
+  animation: hint-pulse 0.9s ease-in-out infinite;
+}
+@keyframes hint-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+
+/* 「もう解けない」などの一言。高さは常に取り、出ても盤面が動かないようにする。 */
+.notice {
+  margin: -8px 0 0;
+  min-height: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pill-fg);
+  text-align: center;
+}
+
+/* ---- ホームの猫 ---- */
+.home-cat-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* ---- クリア時の盤面演出 ---- */
+/* 猫だけを跳ねさせる入れ物。マスの当たり判定や大きさには関与しない。 */
+.mark-inner {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+/* 光の波が通り過ぎたころ、盤面が一度だけ弾む。
+   transform なのでレイアウトは動かない（タップ位置もずれない）。 */
+.board[data-won='true'] {
+  animation: board-pop 0.5s var(--ease) 1.4s both;
+}
+
+@keyframes board-pop {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.035);
+  }
+}
+
+/* 紙吹雪。画面いっぱいに降らせるが、指の当たり判定は素通しにする。 */
+.confetti {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 5; /* 盤面より上、シート（10）より下 */
+}
+
+.confetti-piece {
+  position: absolute;
+  top: 0;
+  display: block;
+  will-change: transform;
+}
+
+/* ---- クリア演出 ---- */
+.banner-card {
+  background: var(--surface);
+  border-radius: var(--sheet-radius);
+  padding: 28px 34px 30px;
+  text-align: center;
+  box-shadow: var(--shadow-lg);
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  min-width: 258px;
+}
+
+.banner-cat {
+  width: 84px;
+  height: 84px;
+  display: grid;
+  place-items: center;
+}
+
+.banner-cat-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.banner-card h2 {
+  margin: 6px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--title);
+}
+
+.banner-card p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* 突破の行のすぐ下に寄せる。段が上がった回だけ見出しの色で目立たせる。 */
+.banner-card .banner-rank {
+  margin-top: -10px;
+  font-size: 13px;
+}
+
+.banner-card .banner-rank-up {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--title);
+}
+
+/* ---- レベル一覧 ---- */
+/* 下から上に 1 → 最新 と並ぶ。描画は大きい番号から流し込んでいる。 */
+.level-row {
+  font-size: 15px;
+}
+
+/* 今いるレベル。一覧を開いた瞬間に現在地が分かるようにする。 */
+.level-row[data-current='true'] {
+  background: #ece4fa;
+  color: #6b57a8;
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.level-no {
+  font-variant-numeric: tabular-nums;
+}
+
+.level-cat {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  display: block;
+}
+
+/* ---- 開発者メニュー ---- */
+.dev-input {
+  width: 92px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: right;
+  color: var(--title);
+  background: var(--surface);
+}
+
+.dev-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-color: transparent;
+}
+
+/* ---- 生成待ちの表示 ---- */
+/* 盤面の生成は重く、難しい面ほど時間がかかる。何も出さないと固まったように
+   見えるので、必ずここを挟む。 */
+.app.loading {
+  justify-content: center;
+  gap: 14px;
+  /* 速く終わった生成では出さない。数十ミリ秒の「準備中…」が一瞬光るほうが、
+     何も出ないより目障りなため、120ms 遅れて浮かび上がらせる。 */
+  opacity: 0;
+  animation: loading-in 0.2s var(--ease) 0.12s both;
+}
+
+@keyframes loading-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.loading-cat {
+  width: 84px;
+  height: 84px;
+  display: grid;
+  place-items: center;
+}
+
+.loading-cat-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.loading-text {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--pill-fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-img,
+  .tile-target image,
+  .hint-arrow,
+  .snake-bump {
+    animation: none !important;
+  }
+  .board[data-won='true'] {
+    animation: none;
+  }
+}
+
+/* ---- クリア後の感想（3 問）---- */
+.survey {
+  margin: 4px 0 12px;
+  padding: 10px 12px 6px;
+  background: var(--surface-2);
+  border-radius: var(--card-radius);
+}
+.survey-q {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--title);
+}
+.survey-step {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--muted);
+}
+.survey-opts {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+.survey-opt {
+  min-width: 0;
+  height: 40px;
+  border: 0;
+  border-radius: var(--cell-radius);
+  background: var(--surface);
+  color: var(--pill-fg);
+  font-size: 16px;
+  font-weight: 600;
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+}
+.survey-opt:active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.survey-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.survey-skip {
+  margin-top: 2px;
+}
+
+/* ---- あそびのレポート ---- */
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  color: var(--title);
+}
+.report-table th,
+.report-table td {
+  padding: 4px 6px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.report-table th:first-child,
+.report-table td:first-child {
+  text-align: left;
+}
+.report-note {
+  margin: 6px 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---- 画面下のバナー広告の枠（アプリ版だけ。Web 版は html.has-banner が付かず不変） ----
+   バナーは WebView の上に重なるネイティブ部品なので、高さぶんの余白を最初から確保する。 */
+html.has-banner .app {
+  padding-bottom: calc(20px + var(--banner-h, 50px) + env(safe-area-inset-bottom));
+}
+html.has-banner .overlay {
+  padding-bottom: calc(24px + var(--banner-h, 50px) + env(safe-area-inset-bottom));
+}
+html.has-banner .sheet {
+  max-height: min(calc(100dvh - 48px - var(--banner-h, 50px) - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 620px);
+}
+html.has-banner .dev-pill {
+  bottom: calc(12px + var(--banner-h, 50px) + env(safe-area-inset-bottom));
+}

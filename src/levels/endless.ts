@@ -12,9 +12,9 @@ import {
   type GenerateOptions,
   type Level,
   type LevelAnalysis,
-} from '@/engine';
-import { LEVELS, type WorldTheme } from '@/levels/levels';
-import { snakeColors } from '@/theme';
+} from '../engine';
+import { LEVELS, type WorldTheme } from './levels';
+import { snakeColors } from './colors';
 
 /**
  * むげんモード。面の番号 n から盤面を作る（同じ n からは必ず同じ面）。
