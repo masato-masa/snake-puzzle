@@ -1,8 +1,8 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { closedGateCells, posKey, type Dir, type Level, type Pos, type Snake } from '../engine';
-import { colorForGroup, gateGroups, skinFor, warpPairs } from '../levels/colors';
+import { colorForGroup, gateGroups, snakeSkins, warpPairs } from '../levels/colors';
 import type { GameState } from '../core/game';
-import { TILE } from './art';
+import { SKIN_NAMES, TILE, partUrl, type SkinName, type SnakePart } from './art';
 
 // 盤面。SVG に 1 マス = 1 単位で描く（盤の大きさはステージごとに違うので viewBox で合わせる）。
 //
@@ -11,8 +11,6 @@ import { TILE } from './art';
 // 始点と終点だけを補間すると曲がり角を斜めに突っ切るので、必ず道すじに沿わせる。
 
 const GAP = 0.06;
-const BODY_R = 0.36;
-const OUTLINE = 0.06;
 
 /** 進んだマス数に応じた時間。1 マスはきびきび、長い滑走はやや長め（旧版と同じ値）。 */
 export const moveDurationFor = (steps: number): number => Math.min(430, 100 + 58 * Math.max(1, steps));
@@ -269,56 +267,77 @@ const Tiles = memo(function Tiles({ level, snakes, won }: { level: Level; snakes
 
 // ---------------------------------------------------------------- ヘビ
 
-const facingOf = (pts: Pt[]): Dir => {
-  if (pts.length < 2) return 'down';
-  const dx = pts[0].x - pts[1].x;
-  const dy = pts[0].y - pts[1].y;
-  return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+const ROT: Record<Dir, number> = { up: 0, right: 90, down: 180, left: 270 };
+
+const skinNameOf = (color: string): SkinName => {
+  const hit = (Object.entries(snakeSkins) as [string, { body: string }][]).find(([, v]) => v.body.toLowerCase() === color.toLowerCase());
+  return (hit && (SKIN_NAMES as string[]).includes(hit[0]) ? hit[0] : 'green') as SkinName;
 };
 
-const ROT: Record<Dir, number> = { up: 0, right: 90, down: 180, left: 270 };
-/** 顔の絵は「下向きに進む頭」（舌が下）で描いてあるので、向きに合わせて回す。 */
-const FACE_ROT: Record<Dir, number> = { down: 0, left: 90, up: 180, right: 270 };
+type Compass = 'N' | 'E' | 'S' | 'W';
+/** from から to への向き（縦横の大きいほう）。 */
+const compass = (from: Pt, to: Pt): Compass => {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'E' : 'W') : dy > 0 ? 'S' : 'N';
+};
+
+/**
+ * 1 マスぶんの部品を、体節の中心に置く。回転と左右反転だけで向きを合わせる（絵の位置は CSS で直さない）。
+ * 部品の基準の向き: head = 首が左・顔が右 / straight = 横 / curve = 左辺と下辺をつなぐ / tail = つなぎ目が左・先が右。
+ */
+function Piece({ skin, part, at, rot = 0, flip = false, grow = 1 }: { skin: SkinName; part: SnakePart; at: Pt; rot?: number; flip?: boolean; grow?: number }) {
+  return (
+    <image
+      href={partUrl(skin, part)}
+      x={-0.5 * grow}
+      y={-0.5}
+      width={grow}
+      height={1}
+      preserveAspectRatio="none"
+      transform={`translate(${at.x} ${at.y}) rotate(${rot})${flip ? ' scale(-1 1)' : ''}`}
+    />
+  );
+}
+
+const CURVE_ROT: Record<string, number> = { SW: 0, NW: 90, EN: 180, ES: 270 };
+const key2 = (a: Compass, b: Compass): string => [a, b].sort().join('');
 
 function SnakeShape({ snake, pts, happy, bump, hinted }: { snake: Snake; pts: Pt[]; happy: boolean; bump: number; hinted: boolean }) {
-  const skin = skinFor(snake.color);
+  const skin = skinNameOf(snake.color);
   const head = pts[0];
-  const facing = facingOf(pts);
+  const last = pts.length - 1;
+  const pieces: React.ReactElement[] = [];
 
-  const links = useMemo(() => pts.slice(1).map((p, i) => [pts[i], p] as const), [pts]);
-  const pathD = (pairs: readonly (readonly [Pt, Pt])[]) => pairs.map(([a, b]) => `M${a.x} ${a.y}L${b.x} ${b.y}`).join('');
+  // 尻尾 → 体 → 頭の順に重ねる（頭がいちばん上）
+  for (let i = last; i >= 1; i--) {
+    const p = pts[i];
+    const toPrev = compass(p, pts[i - 1]);
+    if (i === last) {
+      // しっぽ: つなぎ目（左）が前の体節の向き。右向きのときは左右反転（お腹を下に保つ）
+      const rot = toPrev === 'W' ? 0 : toPrev === 'N' ? 90 : toPrev === 'S' ? 270 : 0;
+      pieces.push(<Piece key={i} skin={skin} part="tail" at={p} rot={rot} flip={toPrev === 'E'} grow={1.03} />);
+      continue;
+    }
+    const toNext = compass(p, pts[i + 1]);
+    if ((toPrev === 'E' && toNext === 'W') || (toPrev === 'W' && toNext === 'E')) {
+      pieces.push(<Piece key={i} skin={skin} part="straight" at={p} grow={1.04} />);
+    } else if ((toPrev === 'N' && toNext === 'S') || (toPrev === 'S' && toNext === 'N')) {
+      pieces.push(<Piece key={i} skin={skin} part="straight" at={p} rot={90} grow={1.04} />);
+    } else {
+      pieces.push(<Piece key={i} skin={skin} part="curve" at={p} rot={CURVE_ROT[key2(toPrev, toNext)] ?? 0} />);
+    }
+  }
+
+  // 頭: 首が体の側（左）に来るように。顔は体と反対の向き
+  const toBody: Compass = pts.length > 1 ? compass(head, pts[1]) : 'N';
+  const headRot = toBody === 'N' ? 90 : toBody === 'S' ? 270 : 0;
+  pieces.push(<Piece key="head" skin={skin} part={happy ? 'head-happy' : 'head'} at={head} rot={headRot} flip={toBody === 'E'} />);
 
   return (
     <g className="snake" data-hinted={hinted}>
       <g key={bump} className={bump ? 'snake-bump' : undefined} style={{ transformOrigin: `${head.x}px ${head.y}px` }}>
-        {/* 1 回目: 輪郭 */}
-        <g fill={skin.dark}>
-          <path d={pathD(links)} stroke={skin.dark} strokeWidth={(BODY_R + OUTLINE) * 2} strokeLinecap="round" fill="none" />
-          {pts.map((p, i) => (
-            <circle key={i} cx={p.x} cy={p.y} r={BODY_R + OUTLINE + (i === 0 ? 0.04 : 0)} />
-          ))}
-        </g>
-        {/* 2 回目: 本体 */}
-        <g fill={skin.body}>
-          <path d={pathD(links)} stroke={skin.body} strokeWidth={BODY_R * 2} strokeLinecap="round" fill="none" />
-          {pts.map((p, i) => (
-            <circle key={i} cx={p.x} cy={p.y} r={BODY_R + (i === 0 ? 0.04 : 0)} />
-          ))}
-        </g>
-        {/* 背中の模様 */}
-        <g fill={skin.light} opacity={0.75}>
-          {pts.slice(1).map((p, i) => (
-            <circle key={i} cx={p.x} cy={p.y} r={0.12} />
-          ))}
-        </g>
-        <image
-          href={happy ? TILE.faceHappy : TILE.face}
-          x={head.x - 0.36}
-          y={head.y - 0.36}
-          width={0.72}
-          height={0.72}
-          transform={`rotate(${FACE_ROT[facing]} ${head.x} ${head.y})`}
-        />
+        {pieces}
       </g>
     </g>
   );

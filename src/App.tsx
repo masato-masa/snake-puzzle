@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   covered,
@@ -16,6 +16,7 @@ import { rankAfterClear } from './core/rank';
 import { peekStage, prefetchStage, requestStage } from './core/stageClient';
 import { maybeShowInterstitial } from './native/ads';
 import { sfx } from './core/sfx';
+import { createHintGate, hintBadgeValue } from './ui/shared/hint-quota';
 import { Board } from './ui/Board';
 import { Cat } from './ui/Cat';
 import { TILE } from './ui/art';
@@ -68,6 +69,8 @@ function saveMaxLevel(v: number): void {
     /* 保存できなくても続行する */
   }
 }
+
+const hintGate = createHintGate('snake-puzzle');
 
 /** ?level=12 のように指定すると、ホームを飛ばしてその面から始まる。動作確認用。 */
 function levelFromQuery(): number | null {
@@ -164,6 +167,7 @@ export default function App() {
   // クリア画面のままブラウザを閉じたぶんが丸ごと消える。
   useEffect(() => {
     if (!state || state.status !== 'won') return;
+    hintGate.forget(state.level);
     const next = state.level + 1;
     if (next <= maxLevel) return;
     saveMaxLevel(next);
@@ -234,6 +238,8 @@ export default function App() {
 
   const live = useRef<GameState | null>(state);
   live.current = state;
+  // ヒントは 1 ステージ 3 回まで無料。以降は広告（アプリ版のみ。Web 版は無制限）。
+  const hintLeft = useSyncExternalStore(hintGate.subscribe, () => hintGate.left(state?.level ?? 0));
 
   const handleSwipe = useCallback(
     (snakeId: string, dir: Dir) => {
@@ -272,11 +278,14 @@ export default function App() {
     setSettled(true);
   }, []);
 
-  const doHint = useCallback(() => {
-    if (state) {
-      recordEvent('hint');
-      apply(hint(state));
-    }
+  const doHint = useCallback(async () => {
+    if (!state || state.status !== 'playing') return;
+    if (!(await hintGate.request(state.level))) return;
+    // 広告を見ている間に盤面が変わっていないか見てから出す（最新の状態で計算する）
+    const cur = live.current;
+    if (!cur || cur.level !== state.level || cur.status !== 'playing') return;
+    recordEvent('hint');
+    apply(hint(cur));
   }, [apply, state]);
 
   const goHome = useCallback(() => {
@@ -464,9 +473,10 @@ export default function App() {
             className="tool"
             type="button"
             data-sfx="off"
-            onClick={doHint}
+            onClick={() => void doHint()}
             disabled={state.status !== 'playing'}
             aria-label="ヒント"
+            data-hint-left={hintBadgeValue(hintLeft)}
           >
             <HintToolIcon />
           </button>
