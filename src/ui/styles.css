@@ -108,21 +108,6 @@
   70% { transform: translate(-0.04px, 0); }
 }
 
-/* ヒントのヘビと、進む向きの矢印。 */
-.snake[data-hinted='true'] {
-  filter: drop-shadow(0 0 0.12px #fff) drop-shadow(0 0 0.18px var(--accent));
-}
-.hint-arrow {
-  fill: var(--accent);
-  stroke: #fff;
-  stroke-width: 0.05;
-  stroke-linejoin: round;
-  animation: hint-pulse 0.9s ease-in-out infinite;
-}
-@keyframes hint-pulse {
-  0%, 100% { opacity: 0.55; }
-  50% { opacity: 1; }
-}
 
 /* 「もう解けない」などの一言。高さは常に取り、出ても盤面が動かないようにする。 */
 .notice {
@@ -223,18 +208,6 @@
   color: var(--muted);
 }
 
-/* 突破の行のすぐ下に寄せる。段が上がった回だけ見出しの色で目立たせる。 */
-.banner-card .banner-rank {
-  margin-top: -10px;
-  font-size: 13px;
-}
-
-.banner-card .banner-rank-up {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--title);
-}
-
 /* ---- レベル一覧 ---- */
 /* 下から上に 1 → 最新 と並ぶ。描画は大きい番号から流し込んでいる。 */
 .level-row {
@@ -325,7 +298,6 @@
 @media (prefers-reduced-motion: reduce) {
   .cat-img,
   .tile-target image,
-  .hint-arrow,
   .snake-bump {
     animation: none !important;
   }

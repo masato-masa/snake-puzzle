@@ -14,7 +14,6 @@ import {
   type Dir,
   type GameState as EngineState,
   type Level,
-  type Move,
   type Pos,
 } from '../engine';
 import type { Stage } from './stages';
@@ -37,13 +36,11 @@ export interface GameState {
   hintsUsed: number;
   /** 直前の 1 手（盤面がこれに沿ってヘビを動かす）。戻す・やり直しでは null。 */
   slide: Slide | null;
-  /** ヒントで見せている手。次に動かしたら消える。 */
-  hint: Move | null;
   /** 動けない向きに弾かれたヘビ（ぷるんと震わせる）。 */
   bump: { snakeId: string; token: number } | null;
 }
 
-export type Effect = 'move' | 'cover' | 'reject' | 'win' | 'stuck' | 'hint' | 'none';
+export type Effect = 'move' | 'cover' | 'reject' | 'win' | 'stuck' | 'none';
 
 export interface StepResult {
   state: GameState;
@@ -60,7 +57,7 @@ export function createGameFrom(stage: Stage): GameState {
     status: 'playing',
     hintsUsed: 0,
     slide: null,
-    hint: null,
+   
     bump: null,
   };
 }
@@ -88,7 +85,7 @@ export function swipe(state: GameState, snakeId: string, dir: Dir): StepResult {
     game: r.state,
     status: won ? 'won' : 'playing',
     slide: { snakeId, from: snake.body, path: r.path, token: ++token },
-    hint: null,
+   
     bump: null,
   };
   if (won) return { state: next, effect: 'win' };
@@ -97,18 +94,30 @@ export function swipe(state: GameState, snakeId: string, dir: Dir): StepResult {
 
 export function undo(state: GameState): GameState {
   if (state.game.history.length === 0) return state;
-  return { ...state, game: engineUndo(state.game), status: 'playing', slide: null, hint: null, bump: null };
+  return { ...state, game: engineUndo(state.game), status: 'playing', slide: null, bump: null };
 }
 
 export function reset(state: GameState): GameState {
-  return { ...state, game: engineReset(state.game), status: 'playing', slide: null, hint: null, bump: null };
+  return { ...state, game: engineReset(state.game), status: 'playing', slide: null, bump: null };
 }
 
-/** 今の形からの最短手順の 1 手目を見せる。もう解けない形なら 'stuck'。 */
+/**
+ * 今の形からクリアへ向かう正しい 1 手を、自動で進める。
+ * 今の形がもう解けない（解から外れている）ときは、解ける形になるまで 1 手ずつ戻してから進める
+ * （最初の形は必ず解ける）。
+ */
 export function hint(state: GameState): StepResult {
   if (state.status !== 'playing') return { state, effect: 'none' };
-  const probe: Level = { ...state.stage.level, snakes: state.game.snakes };
-  const r = solve(probe, { maxMoves: 40, maxStates: 300_000 });
-  if (!r.solved || !r.moves?.length) return { state: { ...state, hint: null }, effect: 'stuck' };
-  return { state: { ...state, hint: r.moves[0], hintsUsed: state.hintsUsed + 1 }, effect: 'hint' };
+  let cur: GameState = state;
+  for (;;) {
+    const probe: Level = { ...cur.stage.level, snakes: cur.game.snakes };
+    const r = solve(probe, { maxMoves: 40, maxStates: 300_000 });
+    const m = r.solved ? r.moves?.[0] : undefined;
+    if (m) {
+      const res = swipe({ ...cur, hintsUsed: state.hintsUsed + 1 }, m.snakeId, m.dir);
+      return res.effect === 'reject' ? { state: cur, effect: 'stuck' } : res;
+    }
+    if (cur.game.history.length === 0) return { state: cur, effect: 'stuck' };
+    cur = undo(cur);
+  }
 }

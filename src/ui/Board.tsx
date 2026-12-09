@@ -182,10 +182,8 @@ export function Board({ state, onSwipe, onSettled }: BoardProps) {
             pts={points(s)}
             happy={won}
             bump={state.bump?.snakeId === s.id ? state.bump.token : 0}
-            hinted={state.hint?.snakeId === s.id}
           />
         ))}
-        {state.hint && !anim && <HintArrow snakes={snakes} snakeId={state.hint.snakeId} dir={state.hint.dir} />}
       </svg>
     </div>
   );
@@ -267,7 +265,6 @@ const Tiles = memo(function Tiles({ level, snakes, won }: { level: Level; snakes
 
 // ---------------------------------------------------------------- ヘビ
 
-const ROT: Record<Dir, number> = { up: 0, right: 90, down: 180, left: 270 };
 
 const skinNameOf = (color: string): SkinName => {
   const hit = (Object.entries(snakeSkins) as [string, { body: string }][]).find(([, v]) => v.body.toLowerCase() === color.toLowerCase());
@@ -303,7 +300,7 @@ function Piece({ skin, part, at, rot = 0, flip = false, grow = 1 }: { skin: Skin
 const CURVE_ROT: Record<string, number> = { SW: 0, NW: 90, EN: 180, ES: 270 };
 const key2 = (a: Compass, b: Compass): string => [a, b].sort().join('');
 
-function SnakeShape({ snake, pts, happy, bump, hinted }: { snake: Snake; pts: Pt[]; happy: boolean; bump: number; hinted: boolean }) {
+function SnakeShape({ snake, pts, happy, bump }: { snake: Snake; pts: Pt[]; happy: boolean; bump: number }) {
   const skin = skinNameOf(snake.color);
   const head = pts[0];
   const last = pts.length - 1;
@@ -335,21 +332,10 @@ function SnakeShape({ snake, pts, happy, bump, hinted }: { snake: Snake; pts: Pt
   pieces.push(<Piece key="head" skin={skin} part={happy ? 'head-happy' : 'head'} at={head} rot={headRot} flip={toBody === 'E'} />);
 
   return (
-    <g className="snake" data-hinted={hinted}>
+    <g className="snake">
       <g key={bump} className={bump ? 'snake-bump' : undefined} style={{ transformOrigin: `${head.x}px ${head.y}px` }}>
         {pieces}
       </g>
-    </g>
-  );
-}
-
-function HintArrow({ snakes, snakeId, dir }: { snakes: Snake[]; snakeId: string; dir: Dir }) {
-  const s = snakes.find((x) => x.id === snakeId);
-  if (!s) return null;
-  const h = center(s.body[0]);
-  return (
-    <g className="hint-arrow" transform={`translate(${h.x} ${h.y}) rotate(${ROT[dir]})`}>
-      <path d="M0 -0.98 L0.3 -0.62 L0.12 -0.62 L0.12 -0.42 L-0.12 -0.42 L-0.12 -0.62 L-0.3 -0.62 Z" />
     </g>
   );
 }

@@ -12,7 +12,6 @@ import {
   type StepResult,
 } from './core/game';
 import type { Dir } from './engine';
-import { rankAfterClear } from './core/rank';
 import { peekStage, prefetchStage, requestStage } from './core/stageClient';
 import { maybeShowInterstitial } from './native/ads';
 import { sfx } from './core/sfx';
@@ -210,9 +209,6 @@ export default function App() {
         sfx.conflict();
         setNotice('この形からはクリアできません。1 手戻してみよう');
         break;
-      case 'hint':
-        sfx.select();
-        break;
       case 'win':
         recordEvent('move');
         endAttempt('won');
@@ -386,7 +382,6 @@ export default function App() {
   const needed = targetTotal(state);
   const band = Math.max(1, Math.min(5, state.stage.stars));
   const moves = state.game.moves;
-  const rank = rankAfterClear(state.level);
 
   return (
     <div className="app">
@@ -519,14 +514,6 @@ export default function App() {
                 {state.stage.par !== null && moves <= state.stage.par ? '（最短）' : ''}
                 {state.hintsUsed > 0 ? ` · ヒント ${state.hintsUsed} 回` : ''}
               </p>
-              {/* 進み具合の節目。10 面ごとに段が上がる（ND-5） */}
-              {rank.rankedUp ? (
-                <p className="banner-rank banner-rank-up">へび段 {rank.rank} に上がった！</p>
-              ) : (
-                <p className="banner-rank">
-                  へび段 {rank.rank} · 次の段まであと {rank.toNext} 面
-                </p>
-              )}
               {askSurvey && (
                 <Survey
                   onDone={(answers) => {
