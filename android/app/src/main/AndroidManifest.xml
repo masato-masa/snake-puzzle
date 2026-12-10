@@ -21,9 +21,7 @@
         </activity>
 
         <!-- AdMob のアプリ ID。既定は Google のテスト用。本番は strings.xml の admob_app_id を差し替える -->
-        <meta-data
-            android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="@string/admob_app_id" />
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="@string/admob_app_id" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

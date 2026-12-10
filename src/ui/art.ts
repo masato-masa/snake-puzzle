@@ -11,23 +11,23 @@ export const TILE = {
   faceHappy: A('face-happy'),
 } as const;
 
-/** 盤面のヘビの部品（scripts/slice-snake.mjs が ChatGPT の絵から作る。どれも 1 マスぶんの透明 PNG）。 */
+/** 盤面のカルガモのヒナの部品（scripts/slice-ducks.mjs が ChatGPT の絵から作る。どれも 1 マスぶんの透明 PNG。顔は右向き）。 */
 export type SkinName = 'green' | 'sky' | 'pink' | 'amber';
-export type SnakePart = 'head' | 'head-happy' | 'straight' | 'curve' | 'tail';
-export const partUrl = (skin: SkinName, part: SnakePart): string => `${import.meta.env.BASE_URL}art/snake/${skin}-${part}.png`;
+export type SnakePart = 'head' | 'head-happy' | 'body' | 'tail';
+export const partUrl = (skin: SkinName, part: SnakePart): string => `${import.meta.env.BASE_URL}art/duck/${skin}-${part}.png`;
 export const SKIN_NAMES: SkinName[] = ['green', 'sky', 'pink', 'amber'];
 
-/** ホーム・待ち画面・クリア画面のヘビ。 */
+/** ホーム・待ち画面・クリア画面のカルガモ親子。 */
 export const MASCOT = {
-  normal: A('snake-normal'),
-  blink: A('snake-blink'),
-  happy: A('snake-happy'),
-  sad: A('snake-sad'),
+  normal: A('duck-normal'),
+  blink: A('duck-blink'),
+  happy: A('duck-happy'),
+  sad: A('duck-sad'),
 } as const;
 
 // 盤面の絵は最初の盤より先に読ませる。後から届くと、ヘビの顔や岩が一瞬消えて見える。
 if (typeof Image !== 'undefined') {
-  const parts = SKIN_NAMES.flatMap((k) => (['head', 'head-happy', 'straight', 'curve', 'tail'] as SnakePart[]).map((p) => partUrl(k, p)));
+  const parts = SKIN_NAMES.flatMap((k) => (['head', 'head-happy', 'body', 'tail'] as SnakePart[]).map((p) => partUrl(k, p)));
   for (const src of [...Object.values(TILE), ...Object.values(MASCOT), ...parts]) {
     const img = new Image();
     img.src = src;

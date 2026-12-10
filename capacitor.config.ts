@@ -4,7 +4,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 // （登録後は Bundle ID を変えられない）。変えたら store/SUBMIT.md の該当箇所も直す。
 const config: CapacitorConfig = {
   appId: 'com.masatomasa.snakepuzzle',
-  appName: 'ヘビパズル',
+  appName: 'カルガモパズル',
   webDir: 'dist-app',
   backgroundColor: '#F6F5EF',
   ios: {
@@ -12,7 +12,7 @@ const config: CapacitorConfig = {
     allowsLinkPreview: false,
   },
   plugins: {
-    SplashScreen: { launchAutoHide: true, launchShowDuration: 800, backgroundColor: '#F3D98B' },
+    SplashScreen: { launchAutoHide: true, launchShowDuration: 800, backgroundColor: '#BFE3F2' },
   },
 };
 

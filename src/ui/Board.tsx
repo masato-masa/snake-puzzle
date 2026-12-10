@@ -280,25 +280,22 @@ const compass = (from: Pt, to: Pt): Compass => {
 };
 
 /**
- * 1 マスぶんの部品を、体節の中心に置く。回転と左右反転だけで向きを合わせる（絵の位置は CSS で直さない）。
- * 部品の基準の向き: head = 首が左・顔が右 / straight = 横 / curve = 左辺と下辺をつなぐ / tail = つなぎ目が左・先が右。
+ * 1 マス = ヒナ 1 羽。絵は横から見た右向きなので、左向きのときは左右反転だけ（上下は逆さにしない）。
+ * 上下に歩くマスは、直前（前のマス）の左右の向きを引き継ぐ。
  */
-function Piece({ skin, part, at, rot = 0, flip = false, grow = 1 }: { skin: SkinName; part: SnakePart; at: Pt; rot?: number; flip?: boolean; grow?: number }) {
+function Piece({ skin, part, at, flip = false, grow = 1 }: { skin: SkinName; part: SnakePart; at: Pt; flip?: boolean; grow?: number }) {
   return (
     <image
       href={partUrl(skin, part)}
       x={-0.5 * grow}
-      y={-0.5}
+      y={-0.5 * grow}
       width={grow}
-      height={1}
-      preserveAspectRatio="none"
-      transform={`translate(${at.x} ${at.y}) rotate(${rot})${flip ? ' scale(-1 1)' : ''}`}
+      height={grow}
+      preserveAspectRatio="xMidYMid meet"
+      transform={`translate(${at.x} ${at.y})${flip ? ' scale(-1 1)' : ''}`}
     />
   );
 }
-
-const CURVE_ROT: Record<string, number> = { SW: 0, NW: 90, EN: 180, ES: 270 };
-const key2 = (a: Compass, b: Compass): string => [a, b].sort().join('');
 
 function SnakeShape({ snake, pts, happy, bump }: { snake: Snake; pts: Pt[]; happy: boolean; bump: number }) {
   const skin = skinNameOf(snake.color);
@@ -306,30 +303,18 @@ function SnakeShape({ snake, pts, happy, bump }: { snake: Snake; pts: Pt[]; happ
   const last = pts.length - 1;
   const pieces: React.ReactElement[] = [];
 
-  // 尻尾 → 体 → 頭の順に重ねる（頭がいちばん上）
-  for (let i = last; i >= 1; i--) {
-    const p = pts[i];
-    const toPrev = compass(p, pts[i - 1]);
-    if (i === last) {
-      // しっぽ: つなぎ目（左）が前の体節の向き。右向きのときは左右反転（お腹を下に保つ）
-      const rot = toPrev === 'W' ? 0 : toPrev === 'N' ? 90 : toPrev === 'S' ? 270 : 0;
-      pieces.push(<Piece key={i} skin={skin} part="tail" at={p} rot={rot} flip={toPrev === 'E'} grow={1.03} />);
-      continue;
-    }
-    const toNext = compass(p, pts[i + 1]);
-    if ((toPrev === 'E' && toNext === 'W') || (toPrev === 'W' && toNext === 'E')) {
-      pieces.push(<Piece key={i} skin={skin} part="straight" at={p} grow={1.04} />);
-    } else if ((toPrev === 'N' && toNext === 'S') || (toPrev === 'S' && toNext === 'N')) {
-      pieces.push(<Piece key={i} skin={skin} part="straight" at={p} rot={90} grow={1.04} />);
-    } else {
-      pieces.push(<Piece key={i} skin={skin} part="curve" at={p} rot={CURVE_ROT[key2(toPrev, toNext)] ?? 0} />);
-    }
-  }
+  // 向き（左右）: 先頭は進む向き（体から頭へ）。以降は「前のマスへ向かう向き」。縦のときは前のマスの向きを引き継ぐ。
+  const faceW: boolean[] = new Array(pts.length).fill(false);
+  const side = (from: Pt, to: Pt, prev: boolean): boolean => {
+    const c = compass(from, to);
+    return c === 'W' ? true : c === 'E' ? false : prev;
+  };
+  faceW[0] = pts.length > 1 ? side(pts[1], head, false) : false;
+  for (let i = 1; i <= last; i++) faceW[i] = side(pts[i], pts[i - 1], faceW[i - 1]);
 
-  // 頭: 首が体の側（左）に来るように。顔は体と反対の向き
-  const toBody: Compass = pts.length > 1 ? compass(head, pts[1]) : 'N';
-  const headRot = toBody === 'N' ? 90 : toBody === 'S' ? 270 : 0;
-  pieces.push(<Piece key="head" skin={skin} part={happy ? 'head-happy' : 'head'} at={head} rot={headRot} flip={toBody === 'E'} />);
+  // 後ろ → 前の順に重ねる（先頭がいちばん上）
+  for (let i = last; i >= 1; i--) pieces.push(<Piece key={i} skin={skin} part={i === last ? 'tail' : 'body'} at={pts[i]} flip={faceW[i]} grow={0.98} />);
+  pieces.push(<Piece key="head" skin={skin} part={happy ? 'head-happy' : 'head'} at={head} flip={faceW[0]} grow={1.04} />);
 
   return (
     <g className="snake">

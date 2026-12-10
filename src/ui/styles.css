@@ -393,3 +393,14 @@ html.has-banner .sheet {
 html.has-banner .dev-pill {
   bottom: calc(12px + var(--banner-h, 50px) + env(safe-area-inset-bottom));
 }
+
+/* カルガモ親子のマスコットは横長（2:1）。入れ物を横に広げて大きく見せる（shared の .home-art は 132px 角） */
+.home-art {
+  width: min(300px, 80vw);
+  height: 126px;
+}
+.banner-cat,
+.loading-cat {
+  width: 150px;
+  height: 84px;
+}

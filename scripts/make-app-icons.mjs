@@ -1,7 +1,7 @@
 // アプリアイコンとスプラッシュの元画像を作る（assets/ に出力）。
 // そのあと `capacitor-assets generate` が iOS / Android の全サイズを作る（npm run icons）。
 //
-// 先に、ヘビのマスコット（public/art/snake-normal.png）を黄色い地に載せて
+// 先に、カルガモのヒナ（public/art/duck/green-head.png）を水色の地に載せて
 // Web 用のアイコン（public/icon-512.png・icon-192.png・apple-touch-icon.png）を作る。
 // App Store のアイコンは「透明なし・角丸なし」が条件なので、flatten で不透明にする。
 
@@ -11,8 +11,8 @@ import { mkdirSync } from 'node:fs';
 const SRC = 'public/icon-512.png';
 mkdirSync('assets', { recursive: true });
 
-const BG = { r: 0xf3, g: 0xd9, b: 0x8b };
-const mascot = await sharp('public/art/snake-normal.png').resize(430, 430).toBuffer();
+const BG = { r: 0xbf, g: 0xe3, b: 0xf2 };
+const mascot = await sharp('public/art/duck/green-head.png').resize(440, 440).toBuffer();
 await sharp({ create: { width: 512, height: 512, channels: 3, background: BG } })
   .composite([{ input: mascot, gravity: 'center' }])
   .png()

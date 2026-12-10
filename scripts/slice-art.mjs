@@ -7,6 +7,7 @@
 // 2. 格子の各マスをアルファの外接矩形で切り詰め、同じシートの中では共通の縮尺をかけて
 //    透明な正方形の中央に置く（表情を切り替えた瞬間に大きさが変わらないように）。
 //
+// ※ duck-*.png（マスコット）は 512×512 に出したあと、上下の透明部分を落として 512×256 にしている（slice 後に node で crop。scripts/crop-duck-mascot.mjs）。
 // 元画像は assets-src/ に置き、game-assets リポジトリにも保存する。
 
 import sharp from 'sharp';
@@ -17,7 +18,7 @@ mkdirSync(OUT, { recursive: true });
 
 /** シートごとの設定。names は左上から右へ、行ごとに。null は使わないマス。 */
 const SHEETS = [
-  { src: 'assets-src/snake-mascot.png', cols: 2, rows: 2, size: 256, fill: 0.96, names: ['snake-normal', 'snake-blink', 'snake-happy', 'snake-sad'] },
+  { src: 'assets-src/duck-mascot1.png', cols: 2, rows: 2, size: 512, fill: 0.98, names: ['duck-normal', 'duck-blink', 'duck-happy', 'duck-sad'] },
   // 部品は 1 つずつ大きさを合わせる。ただし顔の 2 枚（目を開けた／閉じた）は同じ縮尺にそろえる。
   { src: 'assets-src/tiles.png', cols: 3, rows: 2, size: 160, fill: 0.98, group: (n) => (n.startsWith('face') ? 'face' : n), names: ['rock', 'sand', 'target', 'face', 'face-happy', null] },
 ];

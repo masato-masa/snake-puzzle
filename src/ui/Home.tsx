@@ -44,7 +44,7 @@ export function Home({
           <Cat mood="idle" className="home-cat-img" />
         </motion.div>
 
-        <h1 className="home-title">ヘビパズル</h1>
+        <h1 className="home-title">カルガモパズル</h1>
 
         <div className="home-buttons">
           <button className="home-btn primary" type="button" data-sfx="select" onClick={onResume}>

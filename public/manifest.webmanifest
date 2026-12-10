@@ -1,11 +1,11 @@
 {
-  "name": "ヘビパズル",
-  "short_name": "ヘビパズル",
+  "name": "カルガモパズル",
+  "short_name": "カルガモパズル",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F3D98B",
-  "theme_color": "#f3d98b",
+  "background_color": "#BFE3F2",
+  "theme_color": "#bfe3f2",
   "icons": [
     {
       "src": "../icons/icon-48.webp",

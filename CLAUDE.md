@@ -1,6 +1,6 @@
-# ヘビパズル（snake-puzzle）
+# カルガモパズル（snake-puzzle。旧名 ヘビパズル）
 
-ヘビをスワイプすると、ぶつかるまで滑る。体は頭の通った道をなぞる。光るマスをすべてヘビの体で覆えばクリア。
+カルガモ親子の行列をスワイプすると、ぶつかるまで滑る。後ろの子は先頭の通った道をなぞる（1 マス = ヒナ 1 羽）。光るマスをすべて行列で覆えばクリア。リポジトリ名・URL・内部の語（snake・Snake 型）はそのまま。
 **2026-12-08 に Expo 製から、にゃんどく（`masato-masa/nyandoku`）と同じ構成（Vite + React 19 + TypeScript → Capacitor）に作り直した。**
 ゲームロジック（`src/engine/`・`src/levels/`）は旧版のまま。画面・ステージ管理・音・広告・iOS 化はにゃんどくの写し。
 旧 Expo 版は `brushup` ブランチに残っている（作業の正は `main`）。
@@ -23,7 +23,7 @@
 | `src/core/stageClient.ts` / `stageWorker.ts` | 101 面以降を Worker で生成・先読み（にゃんどくの puzzleClient と同じ役割） |
 | `src/core/game.ts` | プレイ中の状態（スワイプ・戻す・やり直し・ヒント） |
 | `src/ui/Board.tsx` | 盤面（SVG）。ヘビは輪郭 → 本体の 2 回描き、道すじに沿って体節を動かす |
-| `src/ui/art.ts` | 絵の置き場所（`public/art/`） |
+| `src/ui/art.ts` | 絵の置き場所（`public/art/`）。ヒナは `public/art/duck/<色>-<head・head-happy・body・tail>.png`（`scripts/slice-ducks.mjs` が `assets-src/duck-parts1.png` から作る。顔は右向きで、左向きは左右反転だけ・上下逆さにしない）、マスコットは `duck-*.png`（`slice-art.mjs` のあと `scripts/crop-duck-mascot.mjs`） |
 | `src/App.tsx` `Home.tsx` `Sheets.tsx` `Cat.tsx` | にゃんどくの写し（文言と絵だけ差し替え） |
 | `scripts/verify-levels.mjs` | 全ステージの検算 |
 | `scripts/slice-art.mjs` | ChatGPT の素材シート（`assets-src/`）を切り出す |

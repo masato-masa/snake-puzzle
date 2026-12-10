@@ -1,6 +1,6 @@
-# ヘビパズル
+# カルガモパズル
 
-ヘビをスワイプして滑らせ、光るマスをすべてヘビの体で覆うパズル。
+カルガモの行列をスワイプして滑らせ、光るマスをすべてカルガモの行列で覆うパズル。
 
 - 遊ぶ: https://masato-masa.github.io/snake-puzzle/
 - 構成: Vite + React 19 + TypeScript、iPhone アプリは Capacitor（にゃんどくと同じ）
