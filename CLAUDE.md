@@ -48,4 +48,4 @@
 ## iOS 化
 
 にゃんどくと同じ手順（Vault の `Knowledge/ios-app-store-release-guide.md`、`store/SUBMIT.md`）。
-Bundle ID `com.masatomasa.snakepuzzle`、Codemagic の連携名 `snake-puzzle-asc`、環境変数グループ `snake_puzzle_secrets`。
+Bundle ID `com.masatomasa.snakepuzzle`、Codemagic の連携名 `nyandoku-asc`（にゃんどく・むれづくりと共用）、環境変数グループ `snake_puzzle_secrets`。

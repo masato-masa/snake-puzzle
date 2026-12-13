@@ -33,6 +33,8 @@ Claude にできる部分（コード・ビルド設定・ストア文書）は�
 
 ## ① Apple Developer Program に登録（20 分 + 承認待ち）
 
+> **2026-12-13 時点: にゃんどくで登録済みなので不要。** ③から始める。
+
 1. iPhone か Mac の「Apple Developer」アプリ、または https://developer.apple.com/programs/enroll/ を開く。
    （Windows の Web でも登録できるが、**iPhone の Apple Developer アプリのほうが本人確認が早い**。）
 2. 自分の Apple ID でサインイン。**二要素認証のコードは自分で入力。**
@@ -60,7 +62,7 @@ Web 版を公開するときに一緒に置かれる。ブラウザで https://m
 
 **3-1. Bundle ID を作る**（先に必要）
 1. https://developer.apple.com/account/resources/identifiers/list → 青い「＋」→ **App IDs** → Continue → **App** → Continue。
-2. Description: `Nyandoku`／Bundle ID: **Explicit** を選び `com.masatomasa.snakepuzzle`。
+2. Description: `Karugamo Puzzle`（英数字のみ・自由）／Bundle ID: **Explicit** を選び `com.masatomasa.snakepuzzle`。
    - **これは仮の値。** 変えたい場合は、先に Claude に頼んでコード側（`capacitor.config.ts`・Xcode プロジェクト・`codemagic.yaml`）を同じ値に直してもらうこと。**登録後は変更できない。**
 3. Capabilities は何も足さなくてよい → Continue → Register。
 
@@ -72,7 +74,7 @@ Web 版を公開するときに一緒に置かれる。ブラウザで https://m
 | プラットフォーム | iOS |
 | 名前 | `カルガモパズル - すべる行列のパズル`（store/listing.md。使われていたら別名にする。**仮置き**） |
 | プライマリ言語 | 日本語 |
-| バンドル ID | 3-1 で作った `Nyandoku - com.masatomasa.snakepuzzle` |
+| バンドル ID | 3-1 で作った `Karugamo Puzzle - com.masatomasa.snakepuzzle` |
 | SKU | `snake-puzzle-001`（何でもよい。内部用） |
 | ユーザーアクセス | アクセス制限なし |
 
@@ -83,8 +85,11 @@ Web 版を公開するときに一緒に置かれる。ブラウザで https://m
 1. https://admob.google.com → Google アカウントでサインイン → 国「日本」、タイムゾーン、利用規約に同意。
 2. **「アプリ」→「アプリを追加」** → プラットフォーム **iOS** → 「アプリは App Store に掲載されていますか？」は **いいえ**（未公開）→ アプリ名 `カルガモパズル` → 追加。
 3. 表示される **「アプリ ID」（`ca-app-pub-数字~数字`、間が `~`）をメモ**。→ これが `ADMOB_IOS_APP_ID`。
-4. 「広告ユニットを追加」→ **バナー** → 名前 `bottom-banner` → 作成。続けて **インタースティシャル** → 名前 `clear-interstitial` → 作成（この ID は `VITE_ADMOB_INTERSTITIAL_IOS`）。表示される **広告ユニット ID（`ca-app-pub-数字/数字`、間が `/`）をメモ**。→ `VITE_ADMOB_BANNER_IOS`。
-   （バナーなど他の形式は作らなくてよい。使っていない。）
+4. 「広告ユニットを追加」で次の 3 つを作り、それぞれ表示される **広告ユニット ID（`ca-app-pub-数字/数字`、間が `/`）をメモ**する。
+   - **バナー** → 名前 `bottom-banner` → `VITE_ADMOB_BANNER_IOS`
+   - **インタースティシャル** → 名前 `clear-interstitial` → `VITE_ADMOB_INTERSTITIAL_IOS`
+   - **リワード** → 名前 `hint-rewarded`（報酬の数・名前は既定のままでよい）→ `VITE_ADMOB_REWARDED_IOS`（4 回目以降のヒント用）
+   （この 3 つ以外の形式は作らなくてよい。使っていない。）
 5. **「プライバシーとメッセージ」を設定**（ここを飛ばすと ATT・同意画面が出ない）:
    - 「GDPR」→ メッセージを作成（欧州・英国向けの同意）→ 対象アプリに「カルガモパズル」→ 公開。
    - 「IDFA の説明」→ メッセージを作成 → 対象アプリを選び公開。（ATT の前に出る説明画面。）
@@ -93,6 +98,8 @@ Web 版を公開するときに一緒に置かれる。ブラウザで https://m
 8. **アプリはストアに公開されるまで広告が出ない/少ないことがある。** TestFlight 中はテスト用広告のままで OK。公開後に AdMob の「アプリ」で App Store の申請済みアプリとリンクする（アプリ → 設定 → アプリストアの登録情報）。
 
 ## ⑤ App Store Connect の API キーを発行（10 分）
+
+> **にゃんどくで発行済みのキーを Codemagic の `nyandoku-asc` に登録してあるので不要。** ⑥へ進む。
 
 Codemagic が自動で署名・アップロードするための鍵。
 
@@ -108,17 +115,18 @@ Codemagic が自動で署名・アップロードするための鍵。
 
 1. https://codemagic.io/signup → **GitHub でサインアップ**（個人アカウントのまま使う。チームを作ると無料枠の対象外になる）。
 2. 「Add application」→ GitHub の `masato-masa/snake-puzzle` を選ぶ → 「Select project type」は **Other**（または Capacitor/Ionic 系）、**「codemagic.yaml」を使う**を選ぶ。
-3. 左下の Teams → **個人名のチーム** → 「Integrations」→ **App Store Connect** →「Connect」:
-   - Integration name: **`snake-puzzle-asc`**（`codemagic.yaml` と同じ綴り）
-   - Issuer ID / Key ID / .p8 を⑤から入れる → Save。
+3. App Store Connect の連携は、にゃんどくで作った **`nyandoku-asc` をそのまま使う**（`codemagic.yaml` もこの名前。むれづくりと同じ）。新しく作らなくてよい。
+   - 左下の Teams → **個人名のチーム** → 「Integrations」→ App Store Connect に `nyandoku-asc` があることだけ確かめる。
 4. 「Environment variables」（個人チームの設定、または該当アプリ）で、グループ名 **`snake_puzzle_secrets`** を作り、**Secure にチェック**を入れて次を追加:
 
 | 名前 | 値 |
 |---|---|
 | `ADMOB_IOS_APP_ID` | ④-3 のアプリ ID（`~` の入ったもの） |
-| `VITE_ADMOB_INTERSTITIAL_IOS` | インタースティシャルの広告ユニット ID |
-| `VITE_ADMOB_BANNER_IOS` | ④-4 の広告ユニット ID（`/` の入ったもの） |
+| `VITE_ADMOB_INTERSTITIAL_IOS` | ④-4 のインタースティシャルの広告ユニット ID |
+| `VITE_ADMOB_BANNER_IOS` | ④-4 のバナーの広告ユニット ID（`/` の入ったもの） |
+| `VITE_ADMOB_REWARDED_IOS` | ④-4 のリワードの広告ユニット ID |
 | `APP_STORE_APPLE_ID` | ③-2 でメモした数字 |
+| `CERTIFICATE_PRIVATE_KEY` | 配布用証明書の秘密鍵（PEM 全文）。**にゃんどく・むれづくりのグループに入れたものと同じ値**を写す |
 
 > 本番 ID は git には入れていない。ここに入れた値だけがビルドに使われる。入れなければ Google のテスト広告のままビルドされる。
 

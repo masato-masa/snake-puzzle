@@ -3,7 +3,7 @@
 # App Store Connect の API キーで自動的に行う（証明書・プロビジョニングを自分で作らなくてよい）。
 #
 # 事前にユーザーが Codemagic の画面で用意するもの（値はここに書かない）:
-#   - チーム設定 > Integrations > App Store Connect に API キーを登録し、名前を "snake-puzzle-asc" にする
+#   - チーム設定 > Integrations > App Store Connect に登録済みの "nyandoku-asc" を使う（にゃんどく・むれづくりと共用）
 #   - 環境変数グループ "snake_puzzle_secrets"（Secure にチェック）:
 #       ADMOB_IOS_APP_ID            AdMob の iOS アプリ ID（ca-app-pub-…~…）
 #       VITE_ADMOB_BANNER_IOS       AdMob の iOS バナー広告ユニット ID（ca-app-pub-…/…）
@@ -19,7 +19,7 @@ workflows:
     max_build_duration: 40
     instance_type: mac_mini_m2
     integrations:
-      app_store_connect: snake-puzzle-asc
+      app_store_connect: nyandoku-asc
     environment:
       groups:
         - snake_puzzle_secrets
