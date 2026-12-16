@@ -283,12 +283,12 @@ const compass = (from: Pt, to: Pt): Compass => {
  * 1 マス = ヒナ 1 羽。絵は横から見た右向きなので、左向きのときは左右反転だけ（上下は逆さにしない）。
  * 上下に歩くマスは、直前（前のマス）の左右の向きを引き継ぐ。
  */
-function Piece({ skin, part, at, flip = false, grow = 1 }: { skin: SkinName; part: SnakePart; at: Pt; flip?: boolean; grow?: number }) {
+function Piece({ skin, part, at, flip = false, grow = 1, sink = 0 }: { skin: SkinName; part: SnakePart; at: Pt; flip?: boolean; grow?: number; sink?: number }) {
   return (
     <image
       href={partUrl(skin, part)}
       x={-0.5 * grow}
-      y={-0.5 * grow}
+      y={-0.5 * grow + sink}
       width={grow}
       height={grow}
       preserveAspectRatio="xMidYMid meet"
@@ -296,6 +296,20 @@ function Piece({ skin, part, at, flip = false, grow = 1 }: { skin: SkinName; par
     />
   );
 }
+
+// 先頭は親、後ろは子。親はマスいっぱい、子は小さく描いて、ひと目で親子とわかるようにする。
+// 絵（256px 四方）の中身の幅は 親 230px・子 213px・しっぽの子 178px。
+// 親 1.08 倍 → マスの約 0.97、子 0.74 倍 → 約 0.62、しっぽの子 → 約 0.51（親の 6 割ほど）。
+// 親はマスからはみ出さない大きさに留める（盤の端で切れないように）。
+const PARENT_GROW = 1.08;
+const CHICK_GROW = 0.74;
+// 小さい子は足もとを親にそろえる（マスの真ん中に浮かないよう、少し下げる）。
+// 絵の下端: 親 223px・子 214px・しっぽの子 202px。下端の位置 (下端/256 - 0.5) × 倍率 の差だけ下げる。
+const PARENT_FOOT = (223 / 256 - 0.5) * PARENT_GROW;
+const CHICK_SINK: Record<'body' | 'tail', number> = {
+  body: PARENT_FOOT - (214 / 256 - 0.5) * CHICK_GROW,
+  tail: PARENT_FOOT - (202 / 256 - 0.5) * CHICK_GROW,
+};
 
 function SnakeShape({ snake, pts, happy, bump }: { snake: Snake; pts: Pt[]; happy: boolean; bump: number }) {
   const skin = skinNameOf(snake.color);
@@ -313,8 +327,11 @@ function SnakeShape({ snake, pts, happy, bump }: { snake: Snake; pts: Pt[]; happ
   for (let i = 1; i <= last; i++) faceW[i] = side(pts[i], pts[i - 1], faceW[i - 1]);
 
   // 後ろ → 前の順に重ねる（先頭がいちばん上）
-  for (let i = last; i >= 1; i--) pieces.push(<Piece key={i} skin={skin} part={i === last ? 'tail' : 'body'} at={pts[i]} flip={faceW[i]} grow={0.98} />);
-  pieces.push(<Piece key="head" skin={skin} part={happy ? 'head-happy' : 'head'} at={head} flip={faceW[0]} grow={1.04} />);
+  for (let i = last; i >= 1; i--) {
+    const part = i === last ? 'tail' : 'body';
+    pieces.push(<Piece key={i} skin={skin} part={part} at={pts[i]} flip={faceW[i]} grow={CHICK_GROW} sink={CHICK_SINK[part]} />);
+  }
+  pieces.push(<Piece key="head" skin={skin} part={happy ? 'head-happy' : 'head'} at={head} flip={faceW[0]} grow={PARENT_GROW} />);
 
   return (
     <g className="snake">
